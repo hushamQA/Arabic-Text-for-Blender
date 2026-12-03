@@ -1,0 +1,20 @@
+schema_version = "1.0.0"
+
+id = "arabic_text"
+version = "2.0.0"
+name = "Arabic Text"
+tagline = "Connected right-to-left Arabic, Persian and Urdu with any font"
+maintainer = "Arabic Text contributors"
+type = "add-on"
+
+blender_version_min = "4.2.0"
+
+license = ["SPDX:GPL-3.0-or-later"]
+tags = ["3D View", "Object"]
+
+[permissions]
+files = "Read fonts and save fixed copies that show Arabic forms"
+clipboard = "Paste and copy text while typing"
+
+[build]
+paths_exclude_pattern = ["__pycache__/", "/.git/", "*.zip", "*.tmp"]

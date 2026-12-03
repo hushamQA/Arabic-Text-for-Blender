@@ -1,0 +1,9 @@
+# Only the extension, its tests and the project docs are tracked.
+/_backup_original_v1.0/
+/Arabic-Writer-tool-main/
+*.zip
+__pycache__/
+*.py[cod]
+.ruff_cache/
+.pytest_cache/
+*.tmp
