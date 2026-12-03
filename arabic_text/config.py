@@ -14,7 +14,7 @@ OP_SWITCH: Final = f"{PREFIX}.switch_language"
 
 # Fixed font copies live in the extension's user folder, never inside the package.
 FONT_CACHE_DIRNAME: Final = "fonts"
-PATCH_VERSION: Final = 1
+PATCH_VERSION: Final = 2  # bump when fixed copies change: old ones are rebuilt
 PATCHED_SUFFIX: Final = " (Arabic)"
 FONT_REPORT_CACHE_SIZE: Final = 64
 

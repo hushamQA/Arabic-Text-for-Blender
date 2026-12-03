@@ -5,12 +5,15 @@ medial and final shapes only behind GSUB features, so the presentation-form code
 the shaper do not exist in them. The patch maps every missing code point to the glyph chosen by
 the font's own `init/medi/fina/isol` (+`ccmp`) and `rlig/liga` lookups. Fonts that draw a letter
 as a dotless skeleton plus separate dots get composite glyphs placed with their GPOS anchors.
+Marks (harakat) that Blender would draw badly are given zero width and the height the font's
+own anchors ask for (see `marks`).
 """
 
+import struct
 from dataclasses import dataclass
 from typing import Final
 
-from . import glyf, otl, sfnt
+from . import glyf, marks, otl, sfnt
 from .arabic_data import FINA, INIT, ISOL, LAM, MEDI, tables
 from .errors import FontFormatError
 
@@ -27,6 +30,11 @@ class FontReport:
     has_arabic: bool
     present: frozenset[int]
     missing: frozenset[int]
+    misplaced_marks: frozenset[int] = frozenset()
+
+    @property
+    def needs_fix(self) -> bool:
+        return bool(self.missing or self.misplaced_marks)
 
 
 @dataclass(frozen=True, slots=True)
@@ -35,14 +43,40 @@ class PatchResult:
     added: int
     composites: int
     fallbacks: int
+    marks: int = 0
 
 
 Gsub = dict[str, list[otl.SubstLookup]]
 
 
+def _reference_glyphs(cmap: dict[int, int], gsub: Gsub) -> list[int]:
+    """Glyphs of the letters marks usually sit on, as the font's own rules shape them."""
+    forms = tables().forms
+    glyphs = []
+    for letter in marks.REFERENCE_LETTERS:
+        base = cmap.get(ord(letter))
+        if base is None:
+            continue
+        glyphs.append(base)
+        slots = forms.get(letter, (None,) * 4)
+        for form in (INIT, MEDI):
+            if slots[form] in cmap:
+                glyphs.append(cmap[slots[form]])
+            glyphs.extend(seq[0] for seq in form_candidates(base, form, gsub) if seq)
+    return list(dict.fromkeys(glyphs))
+
+
+def _mark_fixes(font: sfnt.SfntFont, cmap: dict[int, int], gsub: Gsub) -> dict:
+    try:
+        return marks.find_fixes(font, cmap, _reference_glyphs(cmap, gsub))
+    except (FontFormatError, struct.error):
+        return {}  # damaged GPOS/hmtx: keep the font's own drawing
+
+
 def analyze_bytes(data: bytes) -> FontReport:
-    """Cheap check of a font's Arabic coverage (cmap only)."""
-    cmap = sfnt.read_cmap(sfnt.read_font(data))
+    """Check of a font's Arabic coverage (cmap) and of how its marks would be drawn."""
+    font = sfnt.read_font(data)
+    cmap = sfnt.read_cmap(font)
     t = tables()
     present, missing = set(), set()
     for cp, (base, _) in t.form_base.items():
@@ -52,7 +86,14 @@ def analyze_bytes(data: bytes) -> FontReport:
         if ord(alef) in cmap and ord(LAM) in cmap:
             (present if cp in cmap else missing).add(cp)
     has_arabic = all(ord(ch) in cmap for ch in _REQUIRED_LETTERS)
-    return FontReport(has_arabic, frozenset(present), frozenset(missing))
+    misplaced: frozenset[int] = frozenset()
+    if has_arabic:
+        try:
+            gsub = otl.read_gsub(font)
+        except FontFormatError:
+            gsub = {}
+        misplaced = frozenset(_mark_fixes(font, cmap, gsub))
+    return FontReport(has_arabic, frozenset(present), frozenset(missing), misplaced)
 
 
 def _apply(glyphs: otl.Sequence, lookups: list[otl.SubstLookup]) -> otl.Sequence:
@@ -153,7 +194,18 @@ def _letter_forms(cmap: dict[int, int], gsub: Gsub, composer: _Composer) -> tupl
     return added, fallbacks
 
 
-def _patch_mapping(font: sfnt.SfntFont, cmap: dict[int, int]) -> tuple[dict, int, int]:
+def _fix_marks(font: sfnt.SfntFont, cmap: dict, gsub: Gsub, composer: _Composer) -> dict:
+    """Zero-width marks at the font's own height: new glyphs (TrueType) or hmtx (CFF)."""
+    remapped = {}
+    for cp, fix in _mark_fixes(font, cmap, gsub).items():
+        if composer.table is not None and len(composer.table.glyphs) < _MAX_GLYPHS:
+            remapped[cp] = composer.table.add_composite(((fix.glyph, 0, fix.dy),), advance=0)
+        elif fix.advance and marks.zero_advance(font, fix.glyph):
+            remapped[cp] = fix.glyph
+    return remapped
+
+
+def _patch_mapping(font: sfnt.SfntFont, cmap: dict[int, int]) -> tuple[dict, dict, int, int]:
     gsub = otl.read_gsub(font)
     composer = _Composer(font)
     added, fallbacks = _letter_forms(cmap, gsub, composer)
@@ -162,11 +214,12 @@ def _patch_mapping(font: sfnt.SfntFont, cmap: dict[int, int]) -> tuple[dict, int
             lig = _lam_alef_glyph(alef, form, cmap, gsub)
             if lig is not None:
                 added[cp] = lig
+    fixed_marks = _fix_marks(font, cmap, gsub, composer)
     composites = 0
     if composer.table is not None:
         composites = len(composer.table.added)
         composer.table.write_into(font)
-    return added, composites, fallbacks
+    return added, fixed_marks, composites, fallbacks
 
 
 def _update_os2(font: sfnt.SfntFont, mapping: dict[int, int]) -> None:
@@ -185,10 +238,11 @@ def patch_font(data: bytes) -> PatchResult:
     if not cmap:
         raise FontFormatError("The font has no Unicode character map")
     variations = sfnt.variation_subtable(font)
-    added, composites, fallbacks = _patch_mapping(font, cmap)
-    if not added:
+    added, fixed_marks, composites, fallbacks = _patch_mapping(font, cmap)
+    if not added and not fixed_marks:
         return PatchResult(data, 0, 0, 0)
-    mapping = {**cmap, **added}
+    mapping = {**cmap, **added, **fixed_marks}
     font.tables["cmap"] = sfnt.build_cmap(mapping, variations)
     _update_os2(font, mapping)
-    return PatchResult(sfnt.write_font(font), len(added), composites, fallbacks)
+    data = sfnt.write_font(font)
+    return PatchResult(data, len(added), composites, fallbacks, len(fixed_marks))

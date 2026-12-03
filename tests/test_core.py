@@ -119,10 +119,10 @@ def test_patch_any_font(name):
     # every letter form now has a glyph, except lam-alef ligatures the font does not define
     assert all(0xFEF5 <= cp <= 0xFEFC for cp in after.missing)
     assert len(after.present) >= len(before.present)
-    # the original character map is untouched
+    # the original character map is untouched, except marks moved to fixed copies
     old = sfnt.read_cmap(sfnt.read_font(data))
     new = sfnt.read_cmap(sfnt.read_font(result.data))
-    assert all(new[c] == g for c, g in old.items())
+    assert all(new[c] == g for c, g in old.items() if c not in before.misplaced_marks)
 
 
 def test_caret_never_splits_a_letter_from_its_mark():
@@ -130,3 +130,27 @@ def test_caret_never_splits_a_letter_from_its_mark():
         out = insert_cursor(render("بَت", ShapeOptions(), caret=caret), "|")
         assert "|\u064e" not in out
         assert out.count("|") == 1
+
+
+@pytest.mark.skipif(not (WIN_FONTS / "simpo.ttf").exists(), reason="font not installed")
+@pytest.mark.parametrize("name", ["simpo.ttf", "majalla.ttf", "ReemKufi.ttf", "arial.ttf"])
+def test_marks_get_zero_width_and_fix_is_stable(name):
+    data = (WIN_FONTS / name).read_bytes()
+    result = fontpatch.patch_font(data)
+    font = sfnt.read_font(result.data)
+    cmap = sfnt.read_cmap(font)
+    for cp in (0x064E, 0x0650, 0x0651, 0x0652):
+        assert fontpatch.marks.advance_of(font, cmap[cp]) == 0
+    # a fixed copy needs no further fixing
+    assert not fontpatch.analyze_bytes(result.data).misplaced_marks
+
+
+@pytest.mark.skipif(not (WIN_FONTS / "majalla.ttf").exists(), reason="font not installed")
+def test_baseline_marks_are_lifted_above_letters():
+    data = (WIN_FONTS / "majalla.ttf").read_bytes()
+    before = fontpatch.analyze_bytes(data)
+    assert 0x064E in before.misplaced_marks
+    font = sfnt.read_font(fontpatch.patch_font(data).data)
+    table = fontpatch.glyf.GlyphTable.from_font(font)
+    fatha = table.bbox(sfnt.read_cmap(font)[0x064E])
+    assert fatha[1] > 0  # drawn above the baseline, no longer under the letter

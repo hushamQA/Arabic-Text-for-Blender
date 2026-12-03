@@ -144,13 +144,21 @@ def cache_dir() -> Path:
         return Path(bpy.utils.user_resource("DATAFILES", path=name, create=True))
 
 
-def is_patched(font: bpy.types.VectorFont) -> bool:
+def _in_cache(font: bpy.types.VectorFont) -> bool:
+    """True for a fixed copy made by any version of the extension."""
     if font.packed_file is not None:
         return font.name.endswith(PATCHED_SUFFIX)
     try:
         return _abspath(font).resolve().parent == cache_dir().resolve()
     except (OSError, ValueError):
         return False
+
+
+def is_patched(font: bpy.types.VectorFont) -> bool:
+    """A fixed copy made by this version (older copies are fixed again from themselves)."""
+    if not _in_cache(font):
+        return False
+    return font.packed_file is not None or Path(font.filepath).stem.endswith(f"-p{PATCH_VERSION}")
 
 
 # ----------------------------------------------------------------------------- fixed copies
@@ -189,12 +197,18 @@ def fixed_copy(font: bpy.types.VectorFont) -> bpy.types.VectorFont:
         if (folder / (stem + ext)).is_file():
             return _load_fixed(font, folder / (stem + ext))
     result = patch_font(data)
-    if result.added == 0:
+    if result.added == 0 and result.marks == 0:
         FontCache.unfixable.add(key)
         return font
     target = folder / (stem + (".otf" if result.data[:4] == b"OTTO" else ".ttf"))
     _write_atomic(target, result.data)
-    log.info("fixed font %s: %d forms, %d composites", font.name, result.added, result.composites)
+    log.info(
+        "fixed font %s: %d forms, %d marks, %d composites",
+        font.name,
+        result.added,
+        result.marks,
+        result.composites,
+    )
     return _load_fixed(font, target)
 
 
@@ -203,7 +217,7 @@ def _fix_if_needed(font: bpy.types.VectorFont, prefs: PrefValues) -> tuple:
     if is_patched(font):
         return font, "PATCHED"
     report = report_for(font)
-    if report is None or not report.missing:
+    if report is None or not report.needs_fix:
         return font, "NATIVE"
     if not prefs.auto_fix:
         return font, "PARTIAL"
@@ -212,7 +226,7 @@ def _fix_if_needed(font: bpy.types.VectorFont, prefs: PrefValues) -> tuple:
     except (FontFormatError, OSError) as exc:
         log.warning("cannot fix font %s: %s", font.name, exc)
         return font, "PARTIAL"
-    return fixed, ("PATCHED" if fixed != font else "PARTIAL")
+    return fixed, ("PATCHED" if fixed != font or _in_cache(font) else "PARTIAL")
 
 
 # ----------------------------------------------------------------------------- fallback

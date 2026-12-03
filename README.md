@@ -4,14 +4,14 @@
 
 Type connected, right-to-left Arabic, Persian and Urdu text in Blender text objects, with **any Arabic font**.
 
-![نفس النص بستة خطوط مختلفة داخل بلندر / The same text in six fonts inside Blender](docs/images/any-font.png)
+![نفس النص المشكول بستة خطوط داخل بلندر / The same text with harakat in six fonts inside Blender](docs/images/any-font.png)
 
-<sub>نفس النص بستة خطوط، معروضاً في بلندر بعد تثبيت الإضافة / The same text in six fonts, rendered in Blender with the extension.</sub>
+<sub>نفس النص المشكول بستة خطوط، معروضاً في بلندر بعد تثبيت الإضافة / The same text with harakat in six fonts, rendered in Blender with the extension.</sub>
 
 ## التثبيت / Install
 
 1. Blender 4.2 أو أحدث (تم الاختبار على 5.2.2 LTS).
-2. حمّل `arabic_text-2.0.0.zip` من صفحة [Releases](https://github.com/hushamQA/Arabic-Text-for-Blender/releases) واسحبه وأفلته داخل نافذة بلندر،
+2. حمّل `arabic_text-2.0.1.zip` من صفحة [Releases](https://github.com/hushamQA/Arabic-Text-for-Blender/releases) واسحبه وأفلته داخل نافذة بلندر،
    أو: Edit > Preferences > Get Extensions > ▾ (أعلى اليمين) > **Install from Disk…**
 3. يتفعّل تلقائياً باسم **Arabic Text**.
 
@@ -71,6 +71,8 @@ of the viewport, and the right-click menu offers **Switch to Blender Typing**.
 - الخطوط القديمة التي تحتوي الأشكال جاهزة تُستخدم كما هي.
 - الخطوط التي ترسم الحرف هيكلاً + نقاطاً منفصلة (مثل Reem Kufi وAldhabi) تُبنى لها حروف مركبة.
 - الخطوط المتغيرة (Variable) تُستخدم بشكلها الافتراضي، وهو ما يعرضه بلندر أصلاً.
+- الحركات (التشكيل): تُعطى عرضاً صفرياً وارتفاع الحركة الذي تحدده نقاط ارتكاز الخط نفسه (GPOS)،
+  فيضعها بلندر فوق الحرف أو تحته ويبعدها تلقائياً عن الحروف الطويلة والذيول.
 - خط بلا حروف عربية (مثل خط بلندر الافتراضي) يُستبدل بخط عربي من النظام (Tahoma/Arial…) أو بالخط الذي تحدده في الإعدادات.
 - **Pack Fonts** يحفظ الخطوط داخل ملف ‎.blend‎ لفتحه على أي جهاز.
 
@@ -78,9 +80,6 @@ of the viewport, and the right-click menu offers **Switch to Blender Typing**.
 
 - التفاف النص داخل Text Boxes يعكس ترتيب الأسطر العربية؛ استخدم Enter لكسر الأسطر.
 - خطوط النستعليق (ميلان عمودي عبر GPOS) تظهر بلا ميلانها.
-- الحركات (التشكيل) تظهر بموضعها الصحيح في خطوط مثل Arial وNoto وAldhabi، لكن بلندر لا يطبق مواضع
-  الحركات من GPOS، فقد تنزاح قليلاً في بعض الخطوط، وفي الخطوط التي للحركات فيها عرض خاص
-  (مثل Simplified Arabic) قد تظهر فراغات بين الحروف المشكولة.
 - خطوط CFF/OTF التي ترسم النقاط منفصلة تعرض تلك الحروف بشكلها المنفرد.
 - تنسيق حرف منفرد (عريض/مائل لحرف واحد) يُعاد ضبطه عند إعادة التشكيل.
 

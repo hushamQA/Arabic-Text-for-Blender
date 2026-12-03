@@ -1,7 +1,7 @@
 schema_version = "1.0.0"
 
 id = "arabic_text"
-version = "2.0.0"
+version = "2.0.1"
 name = "Arabic Text"
 tagline = "Connected right-to-left Arabic, Persian and Urdu with any font"
 maintainer = "Arabic Text contributors"

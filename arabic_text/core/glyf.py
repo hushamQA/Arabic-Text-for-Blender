@@ -63,10 +63,11 @@ class GlyphTable:
             return None
         return struct.unpack_from(">hhhh", data, 2)
 
-    def add_composite(self, parts: tuple[tuple[int, int, int], ...]) -> int:
-        """parts = ((gid, dx, dy), ...); the first part gives the advance width."""
-        if parts in self.added:
-            return self.added[parts]
+    def add_composite(self, parts: tuple[tuple[int, int, int], ...], advance: int = -1) -> int:
+        """parts = ((gid, dx, dy), ...); the first part gives the advance unless one is given."""
+        key = (*parts, (-1, advance, 0)) if advance >= 0 else parts
+        if key in self.added:
+            return self.added[key]
         boxes = []
         for gid, dx, dy in parts:
             box = self.bbox(gid)
@@ -80,12 +81,13 @@ class GlyphTable:
         for i, (gid, dx, dy) in enumerate(parts):
             flags = _ARGS_ARE_WORDS | _ARGS_ARE_XY
             flags |= _MORE_COMPONENTS if i < len(parts) - 1 else 0
-            flags |= _USE_MY_METRICS if i == 0 else 0
+            flags |= _USE_MY_METRICS if i == 0 and advance < 0 else 0
             blob += struct.pack(">HHhh", flags, gid, dx, dy)
         new_gid = len(self.glyphs)
         self.glyphs.append(blob)
-        self.metrics.append((self.metrics[parts[0][0]][0], x_min))
-        self.added[parts] = new_gid
+        width = self.metrics[parts[0][0]][0] if advance < 0 else advance
+        self.metrics.append((width, x_min))
+        self.added[key] = new_gid
         return new_gid
 
     def write_into(self, font: SfntFont) -> None:
