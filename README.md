@@ -4,6 +4,10 @@
 
 Type connected, right-to-left Arabic, Persian and Urdu text in Blender text objects, with **any Arabic font**.
 
+![نفس النص بستة خطوط مختلفة داخل بلندر / The same text in six fonts inside Blender](docs/images/any-font.png)
+
+<sub>نفس النص بستة خطوط، معروضاً في بلندر بعد تثبيت الإضافة / The same text in six fonts, rendered in Blender with the extension.</sub>
+
 ## التثبيت / Install
 
 1. Blender 4.2 أو أحدث (تم الاختبار على 5.2.2 LTS).
@@ -16,15 +20,31 @@ Type connected, right-to-left Arabic, Persian and Urdu text in Blender text obje
 - **Add > Arabic Text**: كائن نص جديد وتبدأ الكتابة مباشرة.
 - أو حدّد كائن نص واضغط **Ctrl+F1** (والمؤشر فوق نافذة 3D)، أو زر **Arabic** في شريط نافذة 3D.
 - **Esc** أو **Tab** أو **Ctrl+F1** لإنهاء الكتابة.
-- **تبديل اللغة بالزر الأيمن**: في وضع التحرير (Edit Mode) اضغط بالزر الأيمن على النص واختر
-  **Switch to Arabic Typing**، وأثناء الكتابة العربية اختر **Switch to Blender Typing** للعودة
-  إلى تحرير بلندر العادي. التعديلات التي تكتبها في وضع التحرير تُحفظ في النص العربي عند العودة.
 - الشريط الجانبي (N) > تبويب **Arabic**: الحالة، معاينة النص، الخيارات، الخط، الأدوات.
+
+### تبديل اللغة بالزر الأيمن / Right-click language switch
+
+في وضع التحرير (Edit Mode) اضغط بالزر الأيمن على النص واختر **Switch to Arabic Typing**.
+النص الذي كُتب بتحرير بلندر العادي (معكوساً ومنفصل الحروف) يتحول فوراً إلى نص عربي متصل.
+
+In Edit Mode, right-click the text and choose **Switch to Arabic Typing**.
+
+![قائمة الزر الأيمن في وضع التحرير / Edit Mode right-click menu](docs/images/edit-mode-menu.png)
+
+وأثناء الكتابة العربية اختر **Switch to Blender Typing** من قائمة الزر الأيمن للعودة إلى تحرير بلندر العادي.
+التعديلات التي تكتبها في وضع التحرير تُحفظ في النص العربي عند العودة.
+
+While typing Arabic, choose **Switch to Blender Typing** to go back to Blender's own editing; your edits are kept.
 
 ### هل البلقنز يعمل الآن؟
 
 أثناء الكتابة: زر أحمر **Arabic: ON** في شريط نافذة 3D، وشارة خضراء **ARABIC TYPING** أسفل النافذة،
 ونص في شريط الحالة. والشريط الجانبي يعرض **Typing: ON / OFF**.
+
+While typing: a red **Arabic: ON** button in the 3D header, a green **ARABIC TYPING** badge at the bottom
+of the viewport, and the right-click menu offers **Switch to Blender Typing**.
+
+![أثناء الكتابة العربية: زر Arabic: ON والشارة وقائمة الزر الأيمن / Arabic typing active](docs/images/typing-object-menu.png)
 
 ### مفاتيح أثناء الكتابة
 
@@ -58,6 +78,9 @@ Type connected, right-to-left Arabic, Persian and Urdu text in Blender text obje
 
 - التفاف النص داخل Text Boxes يعكس ترتيب الأسطر العربية؛ استخدم Enter لكسر الأسطر.
 - خطوط النستعليق (ميلان عمودي عبر GPOS) تظهر بلا ميلانها.
+- الحركات (التشكيل) تظهر بموضعها الصحيح في خطوط مثل Arial وNoto وAldhabi، لكن بلندر لا يطبق مواضع
+  الحركات من GPOS، فقد تنزاح قليلاً في بعض الخطوط، وفي الخطوط التي للحركات فيها عرض خاص
+  (مثل Simplified Arabic) قد تظهر فراغات بين الحروف المشكولة.
 - خطوط CFF/OTF التي ترسم النقاط منفصلة تعرض تلك الحروف بشكلها المنفرد.
 - تنسيق حرف منفرد (عريض/مائل لحرف واحد) يُعاد ضبطه عند إعادة التشكيل.
 
