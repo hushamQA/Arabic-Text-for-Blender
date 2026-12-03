@@ -4,9 +4,10 @@
 
 Type connected, right-to-left Arabic, Persian and Urdu text in Blender text objects, with **any Arabic font**.
 
-![نفس النص المشكول بستة خطوط داخل بلندر / The same text with harakat in six fonts inside Blender](docs/images/any-font.png)
+![«وَقُلْ رَبِّ زِدْنِي عِلْمًا» بستة خطوط مشكولة داخل بلندر / A fully vowelled phrase in six fonts inside Blender](docs/images/harakat-fonts.png)
 
-<sub>نفس النص المشكول بستة خطوط، معروضاً في بلندر بعد تثبيت الإضافة / The same text with harakat in six fonts, rendered in Blender with the extension.</sub>
+<sub>«وَقُلْ رَبِّ زِدْنِي عِلْمًا» بستة خطوط، نصوص ثلاثية الأبعاد في نافذة بلندر مع الشدة والسكون والتنوين /
+A fully vowelled phrase (shadda, sukun, tanween) as 3D text in six fonts, in the Blender viewport.</sub>
 
 ## التثبيت / Install
 
